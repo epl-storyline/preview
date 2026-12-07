@@ -16,8 +16,18 @@ header.top .wrap{padding:22px 18px 20px}
 .kicker{margin:0 0 6px;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--gold)}
 h1{margin:0;font-size:clamp(26px,7vw,36px);line-height:1.1;letter-spacing:-.01em}
 .lede{margin:10px 0 0;color:#E9E4D8;font-size:16px}
-nav.jump{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
-nav.jump a{color:var(--gold);font-size:14px;font-weight:600;text-decoration:none;border:1px solid #3a3a3a;border-radius:999px;padding:6px 12px}
+nav.tabs{position:sticky;top:0;z-index:5;background:var(--ink);border-top:1px solid #2a2a2a;box-shadow:0 2px 6px rgba(0,0,0,.12)}
+.tabrow{display:flex;gap:4px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-top:6px!important;padding-bottom:0!important}
+.tabrow::-webkit-scrollbar{display:none}
+nav.tabs a{flex:0 0 auto;color:#E9E4D8;font-size:15px;font-weight:600;text-decoration:none;padding:12px 12px 11px;border-bottom:3px solid transparent;white-space:nowrap}
+nav.tabs a[aria-current="page"]{color:var(--gold);border-bottom-color:var(--gold)}
+nav.tabs a:hover{color:#fff}
+.tabbed main>section{display:none}
+.tabbed main>section.on{display:block}
+.next{margin:16px 0 0;font-weight:700}
+.next a{color:var(--gold-txt)}
+@media (max-width:520px){nav.tabs a{font-size:14px;padding:12px 7px 11px}.tabrow{gap:0;padding-left:10px!important;padding-right:10px!important}}
+@media (max-width:360px){nav.tabs a{font-size:13px;padding:12px 5px 11px}}
 main{padding:18px 0 8px}
 section{margin:0 0 18px}
 .card{background:var(--card);border:1px solid var(--rule);border-radius:14px;padding:18px}
@@ -84,8 +94,8 @@ button.swap{justify-self:center;margin:-6px 0;position:relative;z-index:1;min-he
 <p class="kicker">Evidence-based broadcast</p>
 <h1>Premier League Match Predictor</h1>
 <p class="lede">Pick a home and an away team. See the Home Win, Draw and Away Win chances, the model’s pick, and the reasons a presenter can say on air.</p>
-<nav class="jump" aria-label="Sections"><a href="#predict">Predictor</a><a href="#use">How broadcasters use it</a><a href="#trust">Why trust it</a><a href="#about">About</a></nav>
 </div></header>
+<nav class="tabs" aria-label="Pages"><div class="wrap tabrow"><a href="#predict">Predictor</a><a href="#use">For broadcasters</a><a href="#trust">Why trust it</a><a href="#about">About</a></div></nav>
 
 <main class="wrap">
 <section id="predict" class="card" aria-labelledby="ph">
@@ -103,6 +113,7 @@ button.swap{justify-self:center;margin:-6px 0;position:relative;z-index:1;min-he
 <div class="why"><h3>Why: what the model relies on</h3><ul id="why"></ul>
 <p class="note">These are the pre-kickoff inputs behind the call, not causes of the result. A bigger home Elo edge favours a home win.</p></div>
 <p class="drawnote"><b>Draw note:</b> The model rarely makes Draw its top pick, because a draw is seldom the single most likely result. Use the Draw probability on air.</p>
+<p class="next"><a href="#use">Next: how a broadcaster uses this →</a></p>
 </section>
 
 <section id="use" class="card" aria-labelledby="uh">
@@ -113,6 +124,7 @@ button.swap{justify-self:center;margin:-6px 0;position:relative;z-index:1;min-he
 <li><b>Show all three probabilities, not just the pick</b>, especially the Draw chance.</li>
 <li><b>Retrain every season</b>, so previous-season strength and Elo stay current.</li>
 </ol>
+<p class="next"><a href="#trust">Next: why trust it →</a></p>
 </section>
 
 <section id="trust" class="card" aria-labelledby="th">
@@ -152,6 +164,7 @@ button.swap{justify-self:center;margin:-6px 0;position:relative;z-index:1;min-he
 </table>
 <p class="note">*Comparison only; betting odds are never a model input. Bet365’s favourite was never a draw on any of the 1,454 holdout matches. 1 pp ≈ 4 correct calls per 380-match season.</p>
 </details>
+<p class="next"><a href="#about">Next: about the data →</a></p>
 </section>
 
 <section id="about" class="card" aria-labelledby="ah">
@@ -169,6 +182,7 @@ button.swap{justify-self:center;margin:-6px 0;position:relative;z-index:1;min-he
 <li><b>Elo setup:</b> Premier League clubs start at 1500, K = 20, home advantage +100.</li>
 <li><b>Data:</b> Football-Data.co.uk public match records, no personal data. Predictions use each club’s form and Elo as of <span id="asof2"></span>, the latest match in our data.</li>
 </ul>
+<p class="next"><a href="#predict">← Back to the predictor</a></p>
 </section>
 </main>
 
@@ -218,6 +232,20 @@ function render(){
 home.addEventListener("change", render); away.addEventListener("change", render);
 $("swap").addEventListener("click", function(){ var h = home.value; home.value = away.value; away.value = h; render(); });
 render();
+var PAGES = ["predict","use","trust","about"];
+document.body.classList.add("tabbed");
+function show(){
+  var id = (location.hash || "").slice(1);
+  if (PAGES.indexOf(id) < 0) id = "predict";
+  PAGES.forEach(function(p){ $(p).classList.toggle("on", p === id); });
+  [].forEach.call(document.querySelectorAll("nav.tabs a"), function(a){
+    if (a.getAttribute("href") === "#" + id) { a.setAttribute("aria-current","page"); if (a.scrollIntoView && a.parentNode.scrollWidth > a.parentNode.clientWidth) a.parentNode.scrollLeft = a.offsetLeft - 18; }
+    else a.removeAttribute("aria-current");
+  });
+}
+function toTop(){ var top = document.querySelector("header.top").offsetHeight; if (window.pageYOffset > top) window.scrollTo(0, top); }
+window.addEventListener("hashchange", function(){ show(); toTop(); });
+show();
 })();
 </script>
 </body>
