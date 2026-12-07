@@ -60,7 +60,21 @@ details{margin-top:10px}
 summary{cursor:pointer;font-weight:700;min-height:32px}
 footer{color:var(--muted);font-size:14px;padding:6px 0 32px}
 footer p{margin:6px 0}
-@media (max-width:520px){.pick-row{grid-template-columns:1fr;gap:10px}button.swap{justify-self:start;padding:0 16px;font-size:16px}}
+.tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;margin-right:2px}
+.side-h .tag{background:var(--H);color:#fff}
+.side-a .tag{background:var(--A);color:#fff}
+.side-h select{border-left:6px solid var(--H)}
+.side-a select{border-left:6px solid var(--A)}
+.g-v{display:none}
+@media (max-width:520px){
+.pick-row{grid-template-columns:1fr;gap:0}
+.side{padding:12px;border-radius:12px}
+.side-h{background:#F3F1EC}
+.side-a{background:#F6F0E5}
+.side select{font-size:17px;min-height:52px;font-weight:600}
+button.swap{justify-self:center;margin:-6px 0;position:relative;z-index:1;min-height:44px;padding:0 18px;border-radius:999px;font-size:15px;font-weight:700;background:var(--ink);color:#fff;border:3px solid var(--card);box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.g-h{display:none}.g-v{display:inline}
+}
 @media (min-width:521px){.swaptxt{display:none}}
 @media (min-width:600px){.stats{grid-template-columns:repeat(4,1fr)}.bar{grid-template-columns:96px 1fr 52px}}
 </style>
@@ -78,9 +92,9 @@ footer p{margin:6px 0}
 <h2 id="ph">Match predictor</h2>
 <p class="sub">Clubs in the 2026–27 Premier League.</p>
 <div class="pick-row">
-<div><label for="home">Home team</label><select id="home"></select></div>
-<button class="swap" id="swap" type="button" aria-label="Swap home and away teams">⇄<span class="swaptxt"> Swap</span></button>
-<div><label for="away">Away team</label><select id="away"></select></div>
+<div class="side side-h"><label for="home"><span class="tag">Home</span> team</label><select id="home"></select></div>
+<button class="swap" id="swap" type="button" aria-label="Swap home and away teams"><span class="g-h" aria-hidden="true">⇄</span><span class="g-v" aria-hidden="true">⇅</span><span class="swaptxt"> Swap home &amp; away</span></button>
+<div class="side side-a"><label for="away"><span class="tag">Away</span> team</label><select id="away"></select></div>
 </div>
 <p class="fixture" id="fixture" aria-live="polite"></p>
 <p class="asof" id="asof"></p>
