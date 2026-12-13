@@ -3,7 +3,7 @@
 Run from the repo root:  python pipeline/update.py
 Reads data/*.csv, trains the frozen champion model (same 5,816 development
 matches every time), recomputes Elo / last-5 form / previous-season stats as of
-the latest match, and writes _site/index.html from template.html.
+the latest match, and writes _site/index.html from the index.html template.
 """
 import os, sys, io, json, contextlib, datetime as dt
 import numpy as np, pandas as pd
@@ -177,9 +177,9 @@ assert abs(sum(r["title"] for r in fc)-100)<0.5
 
 
 # ---- render ----
-tpl=open(os.path.join(ROOT,"template.html"),encoding="utf-8").read()
-assert tpl.count("__DATA__")==1
-html=tpl.replace("__DATA__",json.dumps(out,separators=(",",":")))
+tpl=open(os.path.join(ROOT,"index.html"),encoding="utf-8").read()
+assert tpl.count("/*__DATA__*/null")==1, "index.html is missing the data placeholder"
+html=tpl.replace("/*__DATA__*/null",json.dumps(out,separators=(",",":")))
 os.makedirs(os.path.join(ROOT,"_site"),exist_ok=True)
 open(os.path.join(ROOT,"_site","index.html"),"w",encoding="utf-8").write(html)
 open(os.path.join(ROOT,"_site",".nojekyll"),"w").close()
