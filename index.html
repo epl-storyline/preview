@@ -53,6 +53,20 @@ table.fct tr.rl td{border-bottom:2px solid var(--A)}
 table.fct td.hi{font-weight:800}
 .fct .sm{display:none}
 @media (max-width:520px){table.fct{min-width:0;font-size:13px}table.fct th,table.fct td{padding:7px 3px}.fct .mh{display:none}.fct .sm{display:inline}.fct .lg{display:none}}
+.rsfilter{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:12px 0 6px}
+.rsfilter label{margin:0}
+.rsfilter select{width:auto;min-width:180px;min-height:44px}
+.rsonly{display:flex;gap:6px;align-items:center;font-size:14px;font-weight:600;color:var(--ink)}
+.rsonly input{width:18px;height:18px}
+.rsday{margin:14px 0 4px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--gold-txt)}
+.rsm{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:10px 12px;border:1px solid var(--rule);border-radius:10px;margin:6px 0;background:#fff}
+.rsm .sc{font-weight:700;font-size:15px}
+.rsm .sc b{display:inline-block;min-width:44px;text-align:center;font-variant-numeric:tabular-nums}
+.rsm .pr{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.rsm .vd{grid-row:1 / span 2;grid-column:2;align-self:center;font-size:13px;font-weight:800;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.rsm .vd.y{background:#111;color:#fff}
+.rsm .vd.n{background:#EFEAE0;color:#6F5530}
+.rsmore{display:block;margin:12px auto 0;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid #CFC6B4;background:#fff;font:inherit;font-weight:700;cursor:pointer}
 .steps2{margin:6px 0 0;padding-left:20px}.steps2 li{margin:4px 0}
 .cmwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 0 6px}
 table.cm6{width:100%;border-collapse:separate;border-spacing:3px;margin:0;font-variant-numeric:tabular-nums;table-layout:fixed}
@@ -137,7 +151,7 @@ button.swap{justify-self:center;margin:-6px 0;position:relative;z-index:1;min-he
 <h1>Premier League Match Predictor</h1>
 <p class="lede">Pick a home and an away team. See the Home Win, Draw and Away Win chances, the model’s pick, and the reasons a presenter can say on air.</p>
 </div></header>
-<nav class="tabs" aria-label="Pages"><div class="wrap tabrow"><a href="#predict">Predictor</a><a href="#season">Season forecast</a><a href="#use">For broadcasters</a><a href="#trust">Why trust it</a><a href="#about">About</a></div></nav>
+<nav class="tabs" aria-label="Pages"><div class="wrap tabrow"><a href="#predict">Predictor</a><a href="#season">Season forecast</a><a href="#results">Results check</a><a href="#use">For broadcasters</a><a href="#trust">Why trust it</a><a href="#about">About</a></div></nav>
 
 <main class="wrap">
 <section id="predict" class="card" aria-labelledby="ph">
@@ -168,6 +182,17 @@ button.swap{justify-self:center;margin:-6px 0;position:relative;z-index:1;min-he
 <tbody id="fcbody"></tbody></table></div>
 <p class="note"><b>How it works:</b> we play out every remaining fixture <span id="fcsims"></span> times, drawing each result from the model’s Home Win, Draw and Away Win chances for that matchup, and add the points to the real table so far. The percentages are how often each club finished first, in the top four or in the bottom three across those simulated seasons. Clubs level on points are separated by current goal difference, then at random.</p>
 <p class="note"><b>Limits:</b> each club’s strength is held at today’s Elo and form for the rest of the season; injuries, transfers and manager changes are not included; and the model was tested on single matches, not on season-long forecasts. Treat these as a guide to the title race, not a final table. The forecast refreshes with every data update.</p>
+<p class="next"><a href="#results">Next: results check →</a></p>
+</section>
+
+<section id="results" class="card" aria-labelledby="rh">
+<h2 id="rh">Results check: 2026–27 so far</h2>
+<p class="sub">What the model said before each match, and what actually happened. Every prediction uses only information from before kickoff, and the model has never seen these matches.</p>
+<div class="stats" id="rsstats"></div>
+<p class="note" id="rsnote"></p>
+<div class="rsfilter"><label for="rsteam">Show club</label><select id="rsteam"><option value="">All clubs</option></select>
+<label class="rsonly"><input type="checkbox" id="rsmiss"> Misses only</label></div>
+<div id="rslist" aria-live="polite"></div>
 <p class="next"><a href="#use">Next: how a broadcaster uses this →</a></p>
 </section>
 
@@ -350,6 +375,37 @@ home.addEventListener("change", render); away.addEventListener("change", render)
 $("swap").addEventListener("click", function(){ var h = home.value; home.value = away.value; away.value = h; render(); });
 render();
 (function(){
+  var R = DATA.results; if (!R) { $("results").innerHTML = "<p>Results check unavailable.</p>"; return; }
+  var pc = function(a,b){ return b ? (a/b*100).toFixed(1) + "%" : "–"; };
+  var cards = [[pc(R.correct,R.n), "model correct (" + R.correct + " of " + R.n + ")"], [pc(R.homeWins,R.n), "always picking home"]];
+  if (R.bkN) cards.push([pc(R.bkCorrect,R.bkN), "Bet365 favourite (" + R.bkCorrect + " of " + R.bkN + ")"]);
+  cards.push([R.n, "matches checked"]);
+  $("rsstats").innerHTML = cards.map(function(c){ return '<div class="stat"><b>' + c[0] + '</b><span>' + c[1] + '</span></div>'; }).join("");
+  $("rsnote").textContent = "Over the 1,454-match test the model was right 53.58% of the time. One part-season is a small sample, so expect this figure to move around. A pick counts as correct when the model's most likely result happened.";
+  var NM = {H:"Home win", D:"Draw", A:"Away win"}, clubs = {};
+  R.matches.forEach(function(m){ clubs[m.h]=1; clubs[m.a]=1; });
+  Object.keys(clubs).sort().forEach(function(t){ $("rsteam").add(new Option(t,t)); });
+  var shown = 40;
+  function draw(){
+    var t = $("rsteam").value, miss = $("rsmiss").checked;
+    var L = R.matches.filter(function(m){ return (!t || m.h===t || m.a===t) && (!miss || !m.ok); });
+    var html = "", day = "";
+    L.slice(0, shown).forEach(function(m){
+      if (m.d !== day){ day = m.d; html += '<p class="rsday">' + fmtDate(m.d) + '</p>'; }
+      html += '<div class="rsm"><div class="sc">' + esc(m.h) + ' <b>' + m.hg + '–' + m.ag + '</b> ' + esc(m.a) + '</div>'
+        + '<div class="vd ' + (m.ok ? 'y">✓ Correct' : 'n">✗ Missed') + '</div>'
+        + '<div class="pr">Model: ' + NM[m.pick] + ' · H ' + pct(m.pH) + ' · D ' + pct(m.pD) + ' · A ' + pct(m.pA) + ' &nbsp;|&nbsp; Result: ' + NM[m.r] + '</div></div>';
+    });
+    if (!L.length) html = '<p class="note">No matches to show.</p>';
+    if (L.length > shown) html += '<button class="rsmore" id="rsmore" type="button">Show ' + Math.min(40, L.length - shown) + ' more (' + (L.length - shown) + ' left)</button>';
+    $("rslist").innerHTML = html;
+    var b = $("rsmore"); if (b) b.addEventListener("click", function(){ shown += 40; draw(); });
+  }
+  $("rsteam").addEventListener("change", function(){ shown = 40; draw(); });
+  $("rsmiss").addEventListener("change", function(){ shown = 40; draw(); });
+  draw();
+})();
+(function(){
   var F = DATA.forecast; if (!F) { $("season").innerHTML = "<p>Season forecast unavailable.</p>"; return; }
   var T = F.table, n = T.length;
   $("fcsub").textContent = F.played + " of 380 matches played; " + F.remaining + " still to play. Based on results up to " + fmtDate(DATA.asOf) + ".";
@@ -362,7 +418,7 @@ render();
     return "<tr" + cls + "><td class='n'>" + (i+1) + "</td><td class='club'>" + esc(r.team) + "</td><td class='n mh'>" + r.P + "</td><td class='n'>" + r.Pts + "</td><td class='n mh'>" + (r.GD > 0 ? "+" : "") + r.GD + "</td><td class='n hi'>" + r.xPts.toFixed(0) + "</td><td class='n'>" + f1(r.title) + "</td><td class='n'>" + f1(r.top4) + "</td><td class='n'>" + f1(r.releg) + "</td></tr>";
   }).join("");
 })();
-var PAGES = ["predict","season","use","trust","about"];
+var PAGES = ["predict","season","results","use","trust","about"];
 document.body.classList.add("tabbed");
 function show(){
   var id = (location.hash || "").slice(1);
