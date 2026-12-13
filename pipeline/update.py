@@ -175,6 +175,35 @@ out["forecast"]={"sims":N_SIMS,"played":len(played),"remaining":len(rem),"table"
 print("FORECAST:",len(played),"played,",len(rem),"remaining | top:",[(r["team"],r["xPts"],r["title"]) for r in fc[:3]])
 assert abs(sum(r["title"] for r in fc)-100)<0.5
 
+# ---- RESULTS CHECK: what the model said before each 2026-27 match vs what happened ----
+# Every feature is built from matches before kickoff, and the model was trained only on matches
+# before 29 Oct 2022, so these are genuine out-of-sample predictions.
+R=cur.dropna(subset=all_features).sort_values(["Date","HomeTeam"]).copy()
+PR=champion.predict_proba(R[all_features]); cls=list(champion.classes_)
+odds=None
+try:
+    raw_=pd.read_csv("26-27.csv",encoding="utf-8-sig"); raw_["Date"]=pd.to_datetime(raw_["Date"],dayfirst=True)
+    odds=raw_.set_index(["Date","HomeTeam","AwayTeam"])[["B365H","B365D","B365A"]]
+except Exception as e:
+    print("no odds for results check:",e)
+res=[]; nb=0; nbc=0
+for (_,g),p in zip(R.iterrows(),PR):
+    pr={c:float(p[cls.index(c)]) for c in ("H","D","A")}
+    pick=max(pr,key=pr.get)
+    row={"d":g.Date.strftime("%Y-%m-%d"),"h":g.HomeTeam,"a":g.AwayTeam,"hg":int(g.FTHG),"ag":int(g.FTAG),"r":g.FTR,
+         "pH":round(pr["H"],3),"pD":round(pr["D"],3),"pA":round(pr["A"],3),"pick":pick,"ok":int(pick==g.FTR)}
+    if odds is not None:
+        try:
+            o=odds.loc[(g.Date,g.HomeTeam,g.AwayTeam)]
+            if hasattr(o,"iloc") and getattr(o,"ndim",1)>1: o=o.iloc[0]
+            if not o.isna().any():
+                fav="HDA"[int(np.argmin([o.B365H,o.B365D,o.B365A]))]; row["bk"]=fav; nb+=1; nbc+=int(fav==g.FTR)
+        except KeyError: pass
+    res.append(row)
+n=len(res); ok=sum(r["ok"] for r in res); home=sum(r["r"]=="H" for r in res)
+out["results"]={"n":n,"correct":ok,"homeWins":home,"bkN":nb,"bkCorrect":nbc,"matches":res[::-1]}
+print(f"RESULTS: {ok}/{n} correct ({ok/max(n,1)*100:.1f}%), always-home {home/max(n,1)*100:.1f}%, Bet365 fav {nbc}/{nb}")
+
 
 # ---- render ----
 tpl=open(os.path.join(ROOT,"index.html"),encoding="utf-8").read()
